@@ -1,5 +1,7 @@
 package com.example.user.Service;
 
+import com.example.user.Dto.UserDto;
+
 import com.example.user.Dto.UserResponseDto;
 import com.example.user.Exceptions.EmailAlreadyExistsException;
 import com.example.user.Exceptions.InvalidCredentialsException;
@@ -66,6 +68,18 @@ public class UserService {
         dto.setToken(token);
         userRepository.save(user);
         return dto;
+    }
+
+    public UserDto profile(String email){
+        Optional<User> userOptinal = userRepository.findByEmail(email);
+        if(userOptinal.isEmpty()) return null;
+        User user=userOptinal.get();
+
+        UserDto userDto=new UserDto();
+        userDto.setEmail(user.getEmail());
+        userDto.setName(user.getName());
+        userDto.setRole(user.getRole());
+        return userDto;
     }
 
 

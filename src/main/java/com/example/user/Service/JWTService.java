@@ -1,6 +1,7 @@
 package com.example.user.Service;
 
 import com.example.user.Model.User;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,21 +14,31 @@ import java.util.Date;
 
 @Service
 public class JWTService {
+    private final String jwtSecret;
+    private final int expirySeconds;
+    private final SecretKey key;
+    JWTService(@Value("${jwt.secret}") String jwtSecret, @Value("${jwt-expiry-seconds}") int expirySeconds){
 
-    @Value("${jwt.secret}")
-    private String jwtSecret;
-    @Value("${jwt-expiry-seconds}")
-    private int expirySeconds;
+        this.jwtSecret = jwtSecret;
+        this.expirySeconds = expirySeconds;
+        this.key=Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+    }
 
 
     public String generateToken(User user){
         Date now=new Date();
-        SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+
         return Jwts.builder()
                 .subject(user.getEmail())
                 .issuer("Authorization").issuedAt(now)
-                .expiration(new Date(now.getTime() + (expirySeconds * 1000L))).signWith(key).compact();
+                .claim("role", user.getRole().name())
+                .expiration(new Date(now.getTime() + (expirySeconds * 1000L))).signWith(key)
+                .compact();
 
     }
 
+    public Claims validateAndParse(String token){
+        return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
+
+    }
 }
